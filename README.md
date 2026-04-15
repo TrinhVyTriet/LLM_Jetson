@@ -71,7 +71,9 @@ LangChain Document (Ready for embedding)
     ├── pipeline.py
     ├── main.py
     │
-    ├── raw_documents.json
+    ├── cleaned_documents.json
+    ├── .gitignore
+    ├── requirements.txt
     └── README.md
 
 ## 📥 Data Collection
@@ -158,7 +160,7 @@ Example Configuration:
 
 ```python
 chunk_size = 500
-chunk_overlap = 50
+chunk_overlap = 100
 ```
 
 Chunk Structure:

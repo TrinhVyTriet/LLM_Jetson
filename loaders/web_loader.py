@@ -114,8 +114,8 @@ class WebLoader:
 
                 # Nếu là link tải về file đính kèm, load file đó và thêm vào documents
                 if (self._is_attachment(url)):
-                    #docs = self._load_attachment(url)
-                    #documents.extend(docs)
+                    docs = self._load_attachment(url)
+                    documents.extend(docs)
                     continue
 
                 soup = BeautifulSoup(html, "html.parser")
