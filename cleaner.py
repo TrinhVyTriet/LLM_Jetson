@@ -6,14 +6,11 @@ from models.raw_document import RawDocument
 class DocumentCleaner:
 
     def clean(self, documents: List[RawDocument]) -> List[RawDocument]:
-
+        """ Input: List[RawDocument] -> Output: List[RawDocument] """
         cleaned_docs = []
-
         for doc in documents:
-
             text = doc.content
             doc_type = doc.metadata["type"] if doc.metadata and "type" in doc.metadata else "unknown"
-
             text = self.normalize_unicode(text)
 
             if doc_type == "web":
@@ -40,7 +37,6 @@ class DocumentCleaner:
         return unicodedata.normalize("NFC", text)
 
     def normalize_whitespace(self, text: str) -> str:
-
         text = re.sub(r"\n+", "\n", text)   # Thay thế nhiều xuống dòng liên tiếp bằng một xuống dòng duy nhất
         text = re.sub(r"[ \t]+", " ", text) # Thay thế nhiều khoảng trắng hoặc tab liên tiếp bằng một khoảng trắng duy nhất
 
@@ -51,7 +47,6 @@ class DocumentCleaner:
     # =====================
 
     def clean_web(self, text: str) -> str:
-
         text = self.remove_html(text)
         text = self.remove_urls(text)
         text = self.remove_boilerplate(text)

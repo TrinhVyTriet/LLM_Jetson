@@ -160,7 +160,7 @@ Example Configuration:
 
 ```python
 chunk_size = 500
-chunk_overlap = 50
+chunk_overlap = 100
 ```
 
 Chunk Structure:

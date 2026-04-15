@@ -1,0 +1,13 @@
+{
+    "pipeline_settings": {
+        "input_source": [
+            "https://toanmath.com/2024/02/sach-giao-khoa-toan-12-tap-1-ket-noi-tri-thuc-voi-cuoc-song.html",
+            "https://toanmath.com/2024/02/chuyen-de-on-tap-thpt-mon-toan.html"
+        ],
+        "save_cleaned": false
+    },
+    "chunking_params": {
+        "chunk_size": 500,
+        "chunk_overlap": 100
+    }
+}
