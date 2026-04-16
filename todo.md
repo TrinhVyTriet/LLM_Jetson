@@ -32,5 +32,6 @@
 - [ ] **Intelligent Content Extraction:** Thử nghiệm thư viện `trafilatura` thay cho việc dùng code lọc Boilerplate bằng `BeautifulSoup`.
 - [ ] **Triển khai Semantic Chunking:** Ngắt đoạn theo điểm chuyển ý ngữ nghĩa thay vì ranh giới độ dài đếm ký tự cố định.
 - [ ] **Giao diện dòng lệnh - CLI Interface:** Hỗ trợ người dùng nhập 1 URL qua CLI thay vì chỉ dùng config file.
+- [x] **Thêm config file chứa các source urls:** Hỗ trợ chạy nhiều source được ghi trong config.json thay vì phải hardcode input source ở hàm main
 - [ ] **Tối ưu RAM khi nhận nhiều URL:** Xây dựng logic lưu cấu trúc LangChain Documents xuống đĩa trong vòng for xử lý URL để tránh dồn đầy lên RAM.
-- [ ] **Hoàn thiện API Loaders tĩnh:** Thiết kế một cấu trúc nhận biết chung cho cả HTTP lẫn Local PATH.
+- [x] **Hoàn thiện API Loaders tĩnh:** Thiết kế một cấu trúc nhận biết chung cho cả HTTP lẫn Local PATH.
