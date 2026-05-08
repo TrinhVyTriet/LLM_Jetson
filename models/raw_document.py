@@ -44,8 +44,7 @@ class RawDocument:
             self.metadata["type"] = self.detect_type()
 
     def generate_id(self) -> str:
-        # Sinh doc_id bằng cách hash source.
-        return hashlib.md5(self.source.encode("utf-8")).hexdigest()
+        return hashlib.md5(self.content.encode("utf-8")).hexdigest()
 
     def detect_type(self) -> str:
         # Xác định loại tài liệu từ source.
