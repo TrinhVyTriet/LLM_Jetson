@@ -31,7 +31,7 @@ Stage 2 → Preprocessing & Chunking
 The implemented pipeline works as follows:
 
 ```text
-Input Source
+Input Source (URL / file path)
      │
      ▼
 Loader / Crawler (WebLoader / PDFLoader / TextLoader / MarkdownLoader)
@@ -49,32 +49,43 @@ Chunker (Text splitting)
 Chunk Objects
      │
      ▼
-LangChain Document (Ready for embedding)
+LangChain Document → saved to data/output/<source-slug>.json
 ```
 
 ## 📂 Project Structure
 ---
-    LLM_JETSON/
-    │
-    ├── loaders/
-    │   ├── web_loader.py
-    │   ├── pdf_loader.py
-    │   ├── text_loader.py
-    │   └── markdown_loader.py
-    │
-    ├── models/
-    │   ├── raw_document.py
-    │   └── chunk.py
-    │
-    ├── cleaner.py
-    ├── chunker.py
-    ├── pipeline.py
-    ├── main.py
-    │
-    ├── cleaned_documents.json
-    ├── .gitignore
-    ├── requirements.txt
-    └── README.md
+```
+LLM_Jetson/
+│
+├── main.py                  # Entry point; CLI parsing
+├── requirements.txt
+│
+├── config/
+│   └── config.json          # input_sources, save_cleaned, chunk_size, chunk_overlap
+│
+├── core/
+│   ├── pipeline.py          # Orchestrator + loader factory + save helpers
+│   ├── cleaner.py           # DocumentCleaner
+│   └── chunker.py           # Chunker
+│
+├── loaders/
+│   ├── web_loader.py        # BFS crawler
+│   ├── pdf_loader.py
+│   ├── text_loader.py
+│   └── markdown_loader.py
+│
+├── models/
+│   ├── raw_document.py      # RawDocument dataclass
+│   └── chunk.py             # Chunk dataclass
+│
+├── data/
+│   ├── raw/                 # Intermediate files (downloaded PDFs, HTML cache)
+│   ├── cleaned/             # cleaned_documents.json (when save_cleaned=true)
+│   └── output/              # Per-source LangChain Document JSON files
+│
+├── tests/
+└── docs/
+```
 
 ## 📥 Data Collection
 ---
@@ -97,7 +108,7 @@ Each document is stored in the following format:
 
 ```python
 {
-    doc_id: "...",
+    doc_id: "...",   # MD5 hash of document content
     source: "...",
     title: "...",
     content: "...",
@@ -166,38 +177,45 @@ chunk_overlap = 100
 Chunk Structure:
 
 ```python
-    Chunk (
-        doc_id: "...",
-        chunk_id: "...",
-        chunk_index: int,
-        content: "...",
-        metadata {...}
-    )
+Chunk(
+    doc_id: "...",
+    chunk_id: "...",
+    chunk_index: int,
+    content: "...",
+    metadata: {...}
+)
 ```
 
 Each chunk is then converted into a `LangChain Document` object.
 
 ## 🚀 Running the Pipeline
 ---
-The entire pipeline can be executed with:
 
-```python
+```bash
+# Run with sources from config/config.json
 python main.py
+
+# Run with one or more URLs from CLI (overrides config)
+python main.py https://example.com
+python main.py https://example.com https://other.com
+
+# Save cleaned docs to data/cleaned/ as well
+python main.py https://example.com --save-cleaned
 ```
 
-Example Usage:
+Example programmatic usage:
 
 ```python
-from pipeline import Pipeline
-from cleaner import Cleaner
-from chunker import Chunker
+from core.pipeline import Pipeline
+from core.cleaner import DocumentCleaner
+from core.chunker import Chunker
 
 pipeline = Pipeline()
 
 documents = pipeline.run(
     input_path_or_url="https://example.com",
-    cleaner=Cleaner(),
-    chunker=Chunker()
+    cleaner=DocumentCleaner(),
+    chunker=Chunker(chunk_size=500, chunk_overlap=100)
 )
 
 print(len(documents))
@@ -207,25 +225,25 @@ print(len(documents))
 ---
 The pipeline produces two types of outputs:
 
-### 1. Cleaned Crawl Data
-Saved as cleaned_documents.json:
+### 1. Cleaned Documents (optional)
+Saved to `data/cleaned/cleaned_documents.json` when `save_cleaned=true`:
 
 ```python
 {
-    doc_id: "...",
-    source: "...",
-    title: "...",
-    content: "...",
-    metadata: {
-        date: "...",
-        language: "...",
-        type: "web/pdf/text/markdown"
+    "doc_id": "...",
+    "source": "...",
+    "title": "...",
+    "content": "...",
+    "metadata": {
+        "date": "...",
+        "language": "...",
+        "type": "web/pdf/text/markdown"
     }
 }
 ```
 
-### 2. Chunk Documents
-A list of LangChain Documents, ready for:
+### 2. LangChain Documents
+Saved to `data/output/<source-slug>.json` — one file per input source, ready for:
 
 ```text
 Embedding
