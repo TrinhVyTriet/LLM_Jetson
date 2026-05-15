@@ -1,7 +1,6 @@
 import json
 import os
 import re
-from typing import List
 from urllib.parse import urlparse
 from langchain_core.documents import Document
 
@@ -21,7 +20,7 @@ class Pipeline:
             if source.endswith(".md"):
                 return MarkdownLoader(source)
             # default web page
-            return WebLoader(source)  
+            return WebLoader(source)
         else:
             if source.endswith(".pdf"):
                 return PDFLoader(source)
@@ -31,7 +30,7 @@ class Pipeline:
                 return MarkdownLoader(source)
 
         raise ValueError(f"Unsupported source: {source}")
-    
+
     def _source_to_filename(self, source: str) -> str:
         '''
         Convert source to filename
@@ -49,44 +48,38 @@ class Pipeline:
         slug = re.sub(r'_+', '_', slug).strip('_')
         return slug or "output"
 
-    def save_output_docs(self, documents: List[Document], source: str, output_dir: str = "data/output") -> str:
+    def save_output_docs(self, documents, source: str, output_dir: str = "data/output") -> tuple[str, int]:
         os.makedirs(output_dir, exist_ok=True)
         filename = self._source_to_filename(source)
-        path = os.path.join(output_dir, f"{filename}.json")
+        path = os.path.join(output_dir, f"{filename}.jsonl")
 
-        data = [{"page_content": doc.page_content, "metadata": doc.metadata} for doc in documents]
+        count = 0
         with open(path, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
+            for doc in documents:
+                data = {"page_content": doc.page_content, "metadata": doc.metadata}
+                json.dump(data, f, ensure_ascii=False)
+                f.write("\n")
+                count += 1
 
-        return path
+        return path, count
 
-    def save_cleaned_docs(self, clean_docs, path="data/cleaned/cleaned_documents.json"):
-        data = [doc.to_json_serializable() for doc in clean_docs]
+    def _append_cleaned_doc(self, doc, path: str):
+        with open(path, "a", encoding="utf-8") as f:
+            json.dump(doc.to_json_serializable(), f, ensure_ascii=False)
+            f.write("\n")
 
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
-
-    def run(self, input_path_or_url, cleaner, chunker, save_cleaned=True) -> List[Document]:
-        # Chạy toàn bộ pipeline cho 1 source đầu vào
-        # Load
-        loader = self.get_loader(input_path_or_url)
-        raw_docs = loader.load() # List[RawDocument] vì 1 source có thể tạo ra nhiều doc (ví dụ web loader có thể crawl nhiều trang)
-
-        # Clean
-        clean_docs = cleaner.clean(raw_docs)
-
-        # Save cleaned data
+    def run(self, input_path_or_url, cleaner, chunker, save_cleaned=True):
+        cleaned_path = "data/cleaned/cleaned_documents.jsonl"
         if save_cleaned:
-            self.save_cleaned_docs(clean_docs)
+            os.makedirs("data/cleaned", exist_ok=True)
+            open(cleaned_path, "w", encoding="utf-8").close()  # truncate mỗi source mới
 
-        # Chunk
-        all_chunks = []
+        loader = self.get_loader(input_path_or_url)
 
-        for doc in clean_docs:
-            chunks = chunker.chunk_document(doc)
-            all_chunks.extend(chunks)
-
-        # Convert to LangChain Document
-        documents = [chunk.to_langchain_document() for chunk in all_chunks]
-
-        return documents
+        for raw_doc in loader.load():
+            clean_doc = cleaner.clean_document(raw_doc)
+            if save_cleaned:
+                self._append_cleaned_doc(clean_doc, cleaned_path)
+            chunks = chunker.chunk_document(clean_doc)
+            for chunk in chunks:
+                yield chunk.to_langchain_document()

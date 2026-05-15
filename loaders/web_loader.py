@@ -3,7 +3,6 @@ from bs4 import BeautifulSoup
 from urllib.parse import urljoin, urlparse
 from collections import deque
 from typing import List, Set
-import uuid
 
 from models.raw_document import RawDocument
 from loaders.pdf_loader import PDFLoader
@@ -74,8 +73,8 @@ class WebLoader:
             
         return links
     
-    def _load_attachment(self, url: str) -> List[RawDocument]:
-        # Load file đính kèm (pdf, txt, md) và trả về một RawDocument. Nếu có lỗi, trả về None.
+    def _load_attachment(self, url: str):
+        # Load file đính kèm (pdf, txt, md). Nếu có lỗi, bỏ qua.
         try:
             if url.endswith(".pdf"):
                 loader = PDFLoader(url)
@@ -84,17 +83,15 @@ class WebLoader:
             elif url.endswith(".md"):
                 loader = MarkdownLoader(url)
             else:
-                return []
-            return loader.load()
-        
+                return
+            yield from loader.load()
+
         except Exception as e:
             print(f"Attachment load error {url}: {e}")
-            return []
 
-    def load(self) -> List[RawDocument]:
+    def load(self):
         visited: Set[str] = set()
         queue = deque([self.homepage_url])
-        documents: List[RawDocument] = []
 
         # BFS để crawl các trang nội bộ
         while queue and len(visited) < self.max_pages:
@@ -112,10 +109,9 @@ class WebLoader:
                 # Mark URL đã được truy cập
                 visited.add(url)
 
-                # Nếu là link tải về file đính kèm, load file đó và thêm vào documents
-                if (self._is_attachment(url)):
-                    docs = self._load_attachment(url)
-                    documents.extend(docs)
+                # Nếu là link tải về file đính kèm, yield từng doc từ loader
+                if self._is_attachment(url):
+                    yield from self._load_attachment(url)
                     continue
 
                 soup = BeautifulSoup(html, "html.parser")
@@ -124,21 +120,18 @@ class WebLoader:
 
                 # Một doc tương ứng 1 trang web
                 if content.strip():
-                    doc = RawDocument(
+                    yield RawDocument(
                         source=url,
                         title=title,
                         content=content,
                     )
-                    documents.append(doc)
 
                 # Tìm các link nội bộ mới để tiếp tục crawl
                 links = self._extract_links(soup, url)
                 for link in links:
                     if self._is_internal_link(link) and link not in visited:
                         queue.append(link)
-                    
+
             except Exception as e:
                 print(f"Error crawling {url}: {e}")
-
-        return documents
     

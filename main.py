@@ -68,15 +68,15 @@ def main():
     for url in input_sources:
         print(f"\n>>> Đang xử lý nguồn: {url}")
 
-        documents = pipeline.run(
+        documents_generator = pipeline.run(
             input_path_or_url=url,
             cleaner=cleaner,
             chunker=chunker,
             save_cleaned=save_cleaned
         )
 
-        output_path = pipeline.save_output_docs(documents, url)
-        print(f"--- Đã tạo {len(documents)} LangChain documents. Lưu tại: {output_path}")
+        output_path, doc_count = pipeline.save_output_docs(documents_generator, url)
+        print(f"--- Đã tạo {doc_count} LangChain documents. Lưu tại: {output_path}")
 
     print("\n[Hoàn tất] Pipeline đã xử lý xong tất cả nguồn.")
 

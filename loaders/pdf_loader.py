@@ -1,4 +1,3 @@
-from typing import List
 from io import BytesIO
 import requests
 from pypdf import PdfReader
@@ -13,7 +12,7 @@ class PDFLoader:
         # Kiểm tra xem file_path có phải là URL HTTP hay không.
         return self.file_path.startswith("http://") or self.file_path.startswith("https://")
 
-    def load(self) -> List[RawDocument]:
+    def load(self):
         # Đọc file PDF và trích xuất văn bản. Hỗ trợ cả URL HTTP lẫn local path.
         if self._is_url():
             response = requests.get(self.file_path, timeout=30)
@@ -30,10 +29,8 @@ class PDFLoader:
             if page_text:
                 text += page_text + "\n"
 
-        doc = RawDocument(
+        yield RawDocument(
             source=self.file_path,
             title=self.file_path.split("/")[-1],
             content=text,
         )
-
-        return [doc]

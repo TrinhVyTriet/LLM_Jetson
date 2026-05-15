@@ -1,36 +1,28 @@
 import re
 import unicodedata
-from typing import List
 from models.raw_document import RawDocument
 
 class DocumentCleaner:
 
-    def clean(self, documents: List[RawDocument]) -> List[RawDocument]:
-        """ Input: List[RawDocument] -> Output: List[RawDocument] """
-        cleaned_docs = []
-        for doc in documents:
-            text = doc.content
-            doc_type = doc.metadata["type"] if doc.metadata and "type" in doc.metadata else "unknown"
-            text = self.normalize_unicode(text)
+    def clean_document(self, doc: RawDocument) -> RawDocument:
+        """ Làm sạch một RawDocument duy nhất. """
+        text = doc.content
+        doc_type = doc.metadata.get("type", "unknown")
 
-            if doc_type == "web":
-                text = self.clean_web(text)
+        text = self.normalize_unicode(text)
 
-            elif doc_type == "pdf":
-                text = self.clean_pdf(text)
+        if doc_type == "web":
+            text = self.clean_web(text)
+        elif doc_type == "pdf":
+            text = self.clean_pdf(text)
+        elif doc_type == "markdown":
+            text = self.clean_markdown(text)
+        elif doc_type == "text":
+            text = self.clean_txt(text)
 
-            elif doc_type == "markdown":
-                text = self.clean_markdown(text)
-
-            elif doc_type == "text":
-                text = self.clean_txt(text)
-
-            text = self.normalize_whitespace(text)
-
-            doc.content = text.strip()
-            cleaned_docs.append(doc)
-
-        return cleaned_docs
+        text = self.normalize_whitespace(text)
+        doc.content = text.strip()
+        return doc
 
 
     def normalize_unicode(self, text: str) -> str:
